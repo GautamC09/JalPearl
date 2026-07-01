@@ -37,6 +37,7 @@ function Login() {
       if (isSignUp) {
         const trimmedFullName = fullName.trim();
         const trimmedPhoneNumber = phoneNumber.trim();
+        const emailRedirectTo = `${window.location.origin}/`;
 
         if (!trimmedFullName || !trimmedPhoneNumber) {
           throw new Error('Full name and phone number are required.');
@@ -46,6 +47,7 @@ function Login() {
           email,
           password,
           options: {
+            emailRedirectTo,
             data: {
               full_name: trimmedFullName,
               phone_number: trimmedPhoneNumber,

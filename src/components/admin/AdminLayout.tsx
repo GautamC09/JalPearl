@@ -1,46 +1,36 @@
 // src/components/admin/AdminLayout.tsx
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Link, Outlet } from "@tanstack/react-router";
-import AdminSidebar from "./AdminSidebar";
+
+const navItems = [
+  { label: "Dashboard", to: "/admin" },
+  { label: "Guides", to: "/admin/guides" },
+  { label: "Products", to: "/admin/products" },
+] as const;
 
 export default function AdminLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
   return (
-    <div className="admin-bg min-h-screen flex flex-col md:flex-row">
-      {/* Sidebar for desktop */}
-      <aside className="hidden md:block w-64 border-r border-border/20 bg-aquarium-2/30 backdrop-blur-md">
-        <AdminSidebar />
-      </aside>
+    <div className="admin-bg min-h-screen flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-border/20 bg-aquarium-2/40 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6">
+          <Link to="/" className="font-display text-xl text-bone hover:text-leaf transition-colors">
+            JalPearl
+          </Link>
 
-      {/* Mobile drawer */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <motion.aside
-            initial={{ x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed inset-y-0 left-0 z-40 w-64 bg-aquarium-2/30 backdrop-blur-md border-r border-border/20 md:hidden"
-          >
-            <AdminSidebar onClose={() => setSidebarOpen(false)} />
-          </motion.aside>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <header className="flex items-center justify-between p-4 md:hidden border-b border-border/20 bg-aquarium-2/30 backdrop-blur-md">
-        <button onClick={() => setSidebarOpen(true)} aria-label="Open navigation" className="text-bone hover:text-leaf transition-colors">
-          ☰
-        </button>
-        <Link to="/" className="font-display text-xl text-bone hover:text-leaf transition-colors">
-          JalPearl
-        </Link>
-        <div /> {/* placeholder for alignment */}
+          <nav className="flex items-center gap-2 overflow-x-auto pb-1 text-sm font-medium">
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeProps={{ className: "border-leaf/60 bg-leaf/10 text-leaf" }}
+                className="whitespace-nowrap rounded-full border border-border/30 bg-aquarium-2/20 px-4 py-2 text-bone transition-colors hover:border-leaf/40 hover:text-leaf"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </header>
 
-      {/* Main content */}
       <main className="flex-1 p-6 overflow-y-auto">
         <Outlet />
       </main>
