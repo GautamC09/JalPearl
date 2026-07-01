@@ -1,0 +1,46 @@
+/* src/styles/admin.css */
+
+/* Glassmorphism background for admin pages */
+.admin-bg {
+  /* Semi‑transparent background using site theme colors */
+  background-color: color-mix(in oklab, var(--color-aquarium-2) 30%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in oklab, var(--color-border) 20%, transparent);
+  border-radius: var(--radius-lg);
+  /* subtle gradient overlay */
+  background-image: linear-gradient(135deg, var(--color-aquarium) 0%, var(--color-leaf) 100%);
+  background-blend-mode: overlay;
+  /* ensure content stacks above */
+  position: relative;
+  overflow: hidden;
+}
+
+/* Sidebar styling */
+.admin-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1rem;
+}
+
+/* Mobile drawer animation (used via framer‑motion) */
+.admin-drawer {
+  width: 16rem;
+  background-color: color-mix(in oklab, var(--color-aquarium-2) 30%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+/* Hover & active link effects */
+.admin-sidebar a {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.admin-sidebar a:hover {
+  background-color: color-mix(in oklab, var(--color-aquarium-2) 40%, transparent);
+  color: var(--color-leaf);
+}
+.admin-sidebar a.active {
+  background-color: color-mix(in oklab, var(--color-aquarium-2) 60%, transparent);
+  color: var(--color-leaf);
+  font-weight: 600;
+}

@@ -1,0 +1,171 @@
+@import "tailwindcss" source(none);
+@import "./styles/admin.css";
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand tokens */
+  --color-aquarium: var(--aquarium);
+  --color-aquarium-2: var(--aquarium-2);
+  --color-leaf: var(--leaf);
+  --color-leaf-deep: var(--leaf-deep);
+  --color-crustacean: var(--crustacean);
+  --color-bone: var(--bone);
+  --color-stone: var(--stone);
+  --color-stone-soft: var(--stone-soft);
+
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-drift: drift 22s ease-in-out infinite;
+  --animate-drift-slow: drift 32s ease-in-out infinite;
+  --animate-caustic: caustic 18s ease-in-out infinite;
+  --animate-rise: rise 14s linear infinite;
+  --animate-fade-up: fade-up 1.2s var(--ease-out-expo) forwards;
+
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(40px, -30px) rotate(3deg); }
+    66% { transform: translate(-25px, 18px) rotate(-2deg); }
+  }
+  @keyframes caustic {
+    0% { background-position: 0% 50%; opacity: 0.35; }
+    50% { background-position: 100% 50%; opacity: 0.55; }
+    100% { background-position: 0% 50%; opacity: 0.35; }
+  }
+  @keyframes rise {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.4; }
+    100% { transform: translateY(-110vh) translateX(40px); opacity: 0; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+:root {
+  --radius: 0.5rem;
+
+  /* Dark aquarium palette — default */
+  --aquarium: oklch(0.14 0.012 240);          /* deep zinc-black water */
+  --aquarium-2: oklch(0.18 0.014 240);
+  --leaf: oklch(0.55 0.12 130);                /* moss green accent */
+  --leaf-deep: oklch(0.36 0.10 135);
+  --crustacean: oklch(0.66 0.21 27);           /* shrimp red */
+  --bone: oklch(0.97 0.005 240);
+  --stone: oklch(0.72 0.012 240);
+  --stone-soft: oklch(0.55 0.012 240);
+
+  --background: var(--aquarium);
+  --foreground: var(--bone);
+  --card: var(--aquarium-2);
+  --card-foreground: var(--bone);
+  --popover: var(--aquarium-2);
+  --popover-foreground: var(--bone);
+  --primary: var(--bone);
+  --primary-foreground: var(--aquarium);
+  --secondary: oklch(0.22 0.012 240);
+  --secondary-foreground: var(--bone);
+  --muted: oklch(0.22 0.012 240);
+  --muted-foreground: var(--stone-soft);
+  --accent: var(--leaf);
+  --accent-foreground: var(--bone);
+  --destructive: oklch(0.62 0.22 27);
+  --destructive-foreground: var(--bone);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: var(--leaf);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-leaf) 35%, transparent);
+    color: var(--color-bone);
+  }
+}
+
+@utility caustic-overlay {
+  background:
+    radial-gradient(ellipse at 30% 20%, color-mix(in oklab, var(--color-leaf) 10%, transparent) 0%, transparent 55%),
+    radial-gradient(ellipse at 70% 80%, color-mix(in oklab, var(--color-crustacean) 8%, transparent) 0%, transparent 60%),
+    radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--color-leaf) 6%, transparent) 0%, transparent 70%);
+  background-size: 200% 200%;
+  animation: var(--animate-caustic);
+  mix-blend-mode: screen;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+@utility text-pretty {
+  text-wrap: pretty;
+}
+
+/* Dark, subtle scrollbar for modal content panes. */
+.aqua-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-leaf) 35%, transparent) color-mix(in oklab, var(--color-aquarium-2) 85%, transparent);
+}
+
+.aqua-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.aqua-scrollbar::-webkit-scrollbar-track {
+  background: color-mix(in oklab, var(--color-aquarium-2) 90%, transparent);
+}
+
+.aqua-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-leaf) 38%, var(--color-aquarium-2));
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--color-aquarium) 55%, transparent);
+}
+
+.aqua-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--color-leaf) 55%, var(--color-aquarium-2));
+}
