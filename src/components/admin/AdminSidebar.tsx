@@ -19,7 +19,7 @@ export default function AdminSidebar({ onClose }: { onClose?: () => void }) {
     <nav className="h-full flex flex-col p-4 text-bone">
       <div className="flex justify-between items-center mb-6">
         <Link to="/" className="font-display text-2xl text-bone hover:text-leaf transition-colors">
-          Aqua Genius
+          JalPearl
         </Link>
         {onClose && (
           <button onClick={onClose} aria-label="Close navigation" className="text-bone hover:text-leaf transition-colors">

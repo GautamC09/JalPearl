@@ -35,7 +35,7 @@ export default function AdminLayout() {
           ☰
         </button>
         <Link to="/" className="font-display text-xl text-bone hover:text-leaf transition-colors">
-          Aqua Genius
+          JalPearl
         </Link>
         <div /> {/* placeholder for alignment */}
       </header>
