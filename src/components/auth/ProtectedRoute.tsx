@@ -1,6 +1,7 @@
-import { Navigate } from '@tanstack/react-router';
-import { useAuth } from '../../contexts/AuthContext';
-import { ReactNode } from 'react';
+import { useAuth } from "../../contexts/AuthContext";
+import { ReactNode } from "react";
+import { useEffect } from "react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -9,13 +10,22 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRouteProps) {
   const { user, isAdmin, loading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      const returnTo = `${location.pathname}${location.search}`;
+      void navigate({ to: `/login?redirect=${encodeURIComponent(returnTo)}` });
+    }
+  }, [loading, location.pathname, location.search, navigate, user]);
 
   if (loading) {
     return <div className="p-8 text-center">Loading...</div>;
   }
 
   if (!user) {
-    return <Navigate to="/login" />;
+    return null;
   }
 
   if (requireAdmin && !isAdmin) {
