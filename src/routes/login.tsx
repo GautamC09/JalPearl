@@ -141,6 +141,7 @@ function Login() {
   const isSignUp = mode === "signup";
   const isForgot = mode === "forgot";
   const isRecover = mode === "recover";
+  const requiresPasswordConfirmation = isSignUp || isRecover;
   const loginRedirect = buildLoginUrl("signin", redirect);
   const appOrigin = typeof window === "undefined" ? "" : window.location.origin;
   const verificationRedirect = appOrigin ? `${appOrigin}${loginRedirect}` : loginRedirect;
@@ -161,7 +162,7 @@ function Login() {
     setShowPassword(false);
   }, [mode]);
 
-  const passwordChecks = getPasswordChecks(isRecover ? confirmPassword : password);
+  const passwordChecks = getPasswordChecks(password);
 
   const authTitle =
     mode === "signup"
@@ -427,9 +428,11 @@ function Login() {
               </div>
             )}
 
-            {isRecover && (
+            {requiresPasswordConfirmation && (
               <div>
-                <Label htmlFor="confirm-password">Confirm new password</Label>
+                <Label htmlFor="confirm-password">
+                  {isSignUp ? "Confirm password" : "Confirm new password"}
+                </Label>
                 <Input
                   id="confirm-password"
                   name="confirm-password"
@@ -440,7 +443,7 @@ function Login() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="mt-1"
-                  placeholder="Repeat your new password"
+                  placeholder={isSignUp ? "Repeat your password" : "Repeat your new password"}
                 />
               </div>
             )}
