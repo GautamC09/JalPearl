@@ -1,9 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
-import { useSession } from "@tanstack/react-start/server";
+import { getCookie, setCookie } from "@tanstack/react-start/server";
+import { getIronSession } from "iron-session";
 import type { Database } from "./types";
 
-const COOKIE_NAME = "jalpearl-auth";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
+const COOKIE_NAME = "jalpearl-auth-v2";
+const COOKIE_TTL = 60 * 60 * 24 * 7;
+
+type SupabaseAuthSession = {
+  supabaseAuth?: Record<string, string>;
+};
 
 export function isUnauthenticatedAuthError(error: {
   status?: number;
@@ -27,21 +32,22 @@ export async function createSessionSupabaseClient() {
     throw new Error("Server authentication is not configured.");
   }
 
-  // TanStack's useSession is a server cookie API, not a React hook.
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const session = await useSession<{ supabaseAuth?: Record<string, string> }>({
-    name: COOKIE_NAME,
-    password,
-    maxAge: COOKIE_MAX_AGE,
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+  const session = await getIronSession<SupabaseAuthSession>(
+    { read: getCookie, write: setCookie },
+    {
+      cookieName: COOKIE_NAME,
+      password,
+      ttl: COOKIE_TTL,
+      cookieOptions: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      },
     },
-  });
+  );
 
-  const authStorage = { ...session.data.supabaseAuth };
+  const authStorage = { ...session.supabaseAuth };
   let storageChanged = false;
   const storage = {
     getItem: async (key: string) => authStorage[key] ?? null,
@@ -67,11 +73,14 @@ export async function createSessionSupabaseClient() {
 
   const persistAuthStorage = async () => {
     if (!storageChanged) return;
-    await session.update({
-      supabaseAuth: Object.keys(authStorage).length ? authStorage : undefined,
-    });
+    session.supabaseAuth = Object.keys(authStorage).length ? authStorage : undefined;
+    await session.save();
     storageChanged = false;
   };
 
-  return { supabase, session, persistAuthStorage };
+  return {
+    supabase,
+    session: { clear: () => session.destroy() },
+    persistAuthStorage,
+  };
 }
