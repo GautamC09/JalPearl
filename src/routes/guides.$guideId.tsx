@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
-import { ArrowLeft, Share2, Facebook, Twitter, Link as LinkIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowLeft, Share2, Link as LinkIcon } from "lucide-react";
 import { guidesData, GuideSection } from "@/data/guides";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/guides/$guideId")({
   loader: ({ params }) => {
@@ -51,6 +52,7 @@ function Reveal({
 
 function GuideArticlePage() {
   const guide = Route.useLoaderData();
+  const [sharing, setSharing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "40%"]);
@@ -62,15 +64,13 @@ function GuideArticlePage() {
       <header className="fixed top-0 inset-x-0 z-50 bg-aquarium/80 backdrop-blur-md border-b border-border/40">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link
-            to="/about"
+            to="/guides"
             className="group flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-stone-soft hover:text-bone transition-colors"
           >
             <ArrowLeft className="size-3 group-hover:-translate-x-1 transition-transform" />
-            Back to Journal
+            Back to Guides
           </Link>
-          <div className="font-display italic text-lg tracking-tight text-bone">
-            JalPearl
-          </div>
+          <div className="font-display italic text-lg tracking-tight text-bone">JalPearl</div>
         </div>
       </header>
 
@@ -143,14 +143,49 @@ function GuideArticlePage() {
               Share this Journal Entry
             </span>
             <div className="flex items-center gap-4">
-              <button className="p-3 rounded-full bg-aquarium-2 border border-border text-stone hover:text-bone hover:border-leaf transition-colors">
-                <Twitter className="size-4" />
+              <button
+                type="button"
+                aria-label="Share this guide"
+                disabled={sharing}
+                onClick={async () => {
+                  setSharing(true);
+                  try {
+                    if (navigator.share) {
+                      await navigator.share({
+                        title: guide.title,
+                        text: guide.excerpt,
+                        url: window.location.href,
+                      });
+                    } else {
+                      await navigator.clipboard.writeText(window.location.href);
+                      toast.success("Guide link copied.");
+                    }
+                  } catch (error) {
+                    if (!(error instanceof DOMException && error.name === "AbortError")) {
+                      toast.error("Could not share this guide.");
+                    }
+                  } finally {
+                    setSharing(false);
+                  }
+                }}
+                className="rounded-full border border-border bg-aquarium-2 p-3 text-stone transition-colors hover:border-leaf hover:text-bone disabled:opacity-50"
+              >
+                <Share2 className="size-4" aria-hidden="true" />
               </button>
-              <button className="p-3 rounded-full bg-aquarium-2 border border-border text-stone hover:text-bone hover:border-leaf transition-colors">
-                <Facebook className="size-4" />
-              </button>
-              <button className="p-3 rounded-full bg-aquarium-2 border border-border text-stone hover:text-bone hover:border-leaf transition-colors">
-                <LinkIcon className="size-4" />
+              <button
+                type="button"
+                aria-label="Copy guide link"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    toast.success("Guide link copied.");
+                  } catch {
+                    toast.error("Could not copy the guide link.");
+                  }
+                }}
+                className="rounded-full border border-border bg-aquarium-2 p-3 text-stone transition-colors hover:border-leaf hover:text-bone"
+              >
+                <LinkIcon className="size-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -164,9 +199,13 @@ function BlockRenderer({ block, isFirst }: { block: GuideSection; isFirst: boole
   switch (block.type) {
     case "paragraph":
       return (
-        <p className={`text-stone text-base md:text-lg leading-relaxed text-pretty ${
-          isFirst ? "first-letter:text-5xl first-letter:font-display first-letter:italic first-letter:text-leaf first-letter:mr-3 first-letter:float-left" : ""
-        }`}>
+        <p
+          className={`text-stone text-base md:text-lg leading-relaxed text-pretty ${
+            isFirst
+              ? "first-letter:text-5xl first-letter:font-display first-letter:italic first-letter:text-leaf first-letter:mr-3 first-letter:float-left"
+              : ""
+          }`}
+        >
           {block.text}
         </p>
       );
@@ -189,7 +228,10 @@ function BlockRenderer({ block, isFirst }: { block: GuideSection; isFirst: boole
       return (
         <ul className="space-y-4 my-8 pl-0 list-none">
           {block.items?.map((item, i) => (
-            <li key={i} className="flex items-start gap-4 text-stone text-base md:text-lg leading-relaxed">
+            <li
+              key={i}
+              className="flex items-start gap-4 text-stone text-base md:text-lg leading-relaxed"
+            >
               <span className="shrink-0 mt-1.5 size-1.5 rounded-full bg-leaf shadow-[0_0_8px_rgba(var(--color-leaf),0.6)]" />
               <span>{item}</span>
             </li>

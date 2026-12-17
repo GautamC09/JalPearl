@@ -1,14 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "../components/Navbar";
+import { getPublicProducts } from "../lib/catalog.functions";
 
 import heroAquarium from "@/assets/hero-aquarium.jpg";
 import storyHeritage from "@/assets/story-heritage.jpg";
 import storyHabitat from "@/assets/story-habitat.jpg";
-import shrimpFireRed from "@/assets/shrimp-fire-red.jpg";
-import shrimpBlueDream from "@/assets/shrimp-blue-dream.jpg";
-import shrimpNeonGold from "@/assets/shrimp-neon-gold.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -76,8 +75,6 @@ function Home() {
   );
 }
 
-
-
 /* ---------- Hero ---------- */
 function Hero() {
   const ref = useRef<HTMLDivElement>(null);
@@ -126,10 +123,7 @@ function Hero() {
       <Bubbles />
 
       {/* Content */}
-      <motion.div
-        style={{ opacity }}
-        className="relative z-10 px-6 max-w-4xl text-center"
-      >
+      <motion.div style={{ opacity }} className="relative z-10 px-6 max-w-4xl text-center">
         <motion.span
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -143,7 +137,7 @@ function Hero() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.2, ease: EASE_OUT_EXPO, delay: 0.35 }}
-          className="font-display italic text-bone text-balance leading-[0.95] text-6xl sm:text-7xl md:text-8xl lg:text-[8.5rem] mb-8"
+          className="font-display italic text-bone text-balance leading-[0.95] text-[clamp(2.7rem,10vw,4.6rem)] sm:text-7xl md:text-8xl lg:text-[8.5rem] mb-8"
         >
           Build a Living
           <br />
@@ -156,8 +150,8 @@ function Hero() {
           transition={{ duration: 1, ease: EASE_OUT_EXPO, delay: 0.55 }}
           className="text-base md:text-lg text-stone max-w-[52ch] mx-auto text-pretty mb-12 leading-relaxed"
         >
-          Precision-bred Neocaridina, plants, and botanicals — curated for aquarists who
-          treat their tanks as living art.
+          Precision-bred Neocaridina, plants, and botanicals — curated for aquarists who treat their
+          tanks as living art.
         </motion.p>
 
         <motion.div
@@ -166,11 +160,17 @@ function Hero() {
           transition={{ duration: 1, ease: EASE_OUT_EXPO, delay: 0.75 }}
           className="flex flex-wrap items-center justify-center gap-4"
         >
+          <Link
+            to="/products"
+            className="inline-flex min-h-12 items-center justify-center gap-3 bg-leaf px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-aquarium transition-colors hover:bg-leaf/90"
+          >
+            Shop the collection
+          </Link>
           <a
             href="#story"
-            className="inline-flex items-center gap-3 px-5 py-3 text-[11px] uppercase tracking-[0.25em] text-bone border border-bone/20 hover:border-bone/60 transition-colors"
+            className="inline-flex min-h-12 items-center gap-3 border border-bone/30 px-5 py-3 text-[11px] uppercase tracking-[0.25em] text-bone transition-colors hover:border-bone/70"
           >
-            Begin the Descent
+            Our approach
           </a>
         </motion.div>
       </motion.div>
@@ -222,9 +222,9 @@ const stories = [
     title: "Vibrant Heritage",
     body: "Every colony tells a story of patient observation. We cultivate strains that don't just survive, but radiate color within the lush textures of a planted landscape.",
     meta: [
-      ["Lineage", "12 generations"],
-      ["Pigment", "AAA Solid Opaque"],
-      ["Origin", "High-altitude streams"],
+      ["Browse", "Current catalog"],
+      ["Details", "Product listings"],
+      ["Availability", "Checked at order"],
     ],
     image: storyHeritage,
     aspect: "aspect-[3/4]",
@@ -236,9 +236,9 @@ const stories = [
     title: "Lush Sanctuaries",
     body: "A successful ecosystem is a dialogue between flora and fauna. We design environments where dark wood and verdant moss provide the perfect canvas for life.",
     meta: [
-      ["Substrate", "Mineral basalt"],
-      ["Flora", "Mosses · Crypts · Buces"],
-      ["Filtration", "Live bio-active"],
+      ["Explore", "Plants & botanicals"],
+      ["Plan", "Build your habitat"],
+      ["Care", "Read our guides"],
     ],
     image: storyHabitat,
     aspect: "aspect-[16/10]",
@@ -248,11 +248,11 @@ const stories = [
     no: "03",
     label: "The Gentle Cycle",
     title: "Conditioned for Life",
-    body: "Before they reach you, every shrimp passes a 14-day acclimation in mineral-tuned water. They arrive thriving — not surviving.",
+    body: "Live stock can change. Check the listing and care information, then send an order request so the team can review availability before arranging delivery.",
     meta: [
-      ["Quarantine", "14 days"],
-      ["Water", "Re-mineralized RO"],
-      ["Survival", "98.6% acclimation"],
+      ["Order", "Request review"],
+      ["Payment", "Arranged manually"],
+      ["Status", "Follow in My Orders"],
     ],
     image: storyHeritage,
     aspect: "aspect-[4/5]",
@@ -307,7 +307,9 @@ function Storytelling() {
                   </div>
                 </div>
 
-                <div className={`max-w-[46ch] ${s.align === "right" ? "ml-auto text-left md:text-right" : ""}`}>
+                <div
+                  className={`max-w-[46ch] ${s.align === "right" ? "ml-auto text-left md:text-right" : ""}`}
+                >
                   <span className="block text-[10px] uppercase tracking-[0.35em] text-leaf font-semibold mb-4">
                     {s.label}
                   </span>
@@ -317,7 +319,7 @@ function Storytelling() {
                   <p className="text-stone text-pretty leading-relaxed text-base md:text-lg mb-8">
                     {s.body}
                   </p>
-                  <dl className="grid grid-cols-3 gap-px bg-border border border-border text-left">
+                  <dl className="grid grid-cols-1 gap-px bg-border border border-border text-left sm:grid-cols-3">
                     {s.meta.map(([k, v]) => (
                       <div key={k} className="bg-aquarium px-4 py-3">
                         <dt className="text-[9px] font-mono uppercase tracking-widest text-stone-soft mb-1">
@@ -337,119 +339,125 @@ function Storytelling() {
   );
 }
 
-/* ---------- Spectrum ---------- */
-const shrimps = [
-  {
-    name: "Fire Red",
-    grade: "S-Grade · Sakura",
-    desc: "Deep crimson coverage with solid pigment through the legs and carapace.",
-    image: shrimpFireRed,
-    ph: "6.8 – 7.5",
-    temp: "20 – 24°C",
-    difficulty: "Beginner",
-    status: "Available",
-  },
-  {
-    name: "Blue Dream",
-    grade: "S-Grade · Cobalt",
-    desc: "Midnight sapphire hue with consistent pigment distribution across the pleopods.",
-    image: shrimpBlueDream,
-    ph: "6.6 – 7.2",
-    temp: "20 – 23°C",
-    difficulty: "Intermediate",
-    status: "Available",
-  },
-  {
-    name: "Neon Gold",
-    grade: "A-Grade · Back-stripe",
-    desc: "Bright citrus profile with a luminous dorsal stripe under actinic lighting.",
-    image: shrimpNeonGold,
-    ph: "6.8 – 7.8",
-    temp: "21 – 25°C",
-    difficulty: "Beginner",
-    status: "Seasonal",
-  },
-] as const;
+/* ---------- Live catalog highlights ---------- */
+type HighlightProduct = {
+  id: string;
+  name: string;
+  category: string;
+  status: string;
+  price: number | string;
+  image_url: string | null;
+  info: string | null;
+};
 
 function Spectrum() {
+  const productsQuery = useQuery({
+    queryKey: ["products-catalog"],
+    queryFn: async () => (await getPublicProducts()) as HighlightProduct[],
+  });
+  const products = productsQuery.data ?? [];
+  const highlights = [
+    ...products.filter((product) => product.status !== "out of stock"),
+    ...products.filter((product) => product.status === "out of stock"),
+  ].slice(0, 3);
+
   return (
-    <section id="spectrum" className="relative bg-aquarium-2/40 border-y border-border py-32 md:py-44 px-6 md:px-10">
+    <section
+      id="spectrum"
+      className="relative bg-aquarium-2/40 border-y border-border py-32 md:py-44 px-6 md:px-10"
+    >
       <div className="max-w-7xl mx-auto">
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-20">
             <div>
               <span className="text-[10px] text-leaf font-semibold uppercase tracking-[0.4em] mb-6 block">
-                Curated Varieties
+                From the live catalog
               </span>
               <h2 className="font-display italic text-5xl md:text-7xl text-bone leading-[0.95] text-balance">
-                The Spectrum.
+                Explore the collection.
               </h2>
             </div>
             <p className="text-stone max-w-[36ch] text-sm md:text-base leading-relaxed">
-              Selection focused on deep saturation and behavioral tranquility, ensuring a
-              peaceful presence in your personal sanctuary.
+              See current products, listed prices, and availability. The team confirms stock when
+              reviewing each order request.
             </p>
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-border">
-          {shrimps.map((s, i) => (
-            <Reveal key={s.name} delay={i * 0.08} className="bg-aquarium">
-              <article className="group relative p-6 md:p-8 h-full flex flex-col">
-                <div className="relative overflow-hidden aspect-square mb-8 bg-aquarium-2 rounded-sm">
-                  <img
-                    src={s.image}
-                    alt={`${s.name} Neocaridina shrimp`}
-                    loading="lazy"
-                    className="w-full h-full object-cover scale-110 group-hover:scale-100 transition-transform duration-[1200ms] ease-out"
-                  />
-                  <div className="absolute inset-0 ring-1 ring-inset ring-white/5 rounded-sm pointer-events-none" />
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-widest text-bone/80 bg-aquarium/60 backdrop-blur-sm px-2 py-1 rounded-full">
-                    <span
-                      className={`size-1 rounded-full ${
-                        s.status === "Available" ? "bg-leaf" : "bg-crustacean"
-                      }`}
-                    />
-                    {s.status}
+        {productsQuery.isLoading ? (
+          <p
+            role="status"
+            className="border border-border/40 p-8 text-center text-sm text-stone-soft"
+          >
+            Loading current collection…
+          </p>
+        ) : productsQuery.isError ? (
+          <p
+            role="status"
+            className="border border-border/40 p-8 text-center text-sm text-stone-soft"
+          >
+            The collection is temporarily unavailable. Visit the catalog to try again.
+          </p>
+        ) : highlights.length > 0 ? (
+          <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+            {highlights.map((product, index) => (
+              <Reveal key={product.id} delay={index * 0.08} className="bg-aquarium">
+                <article className="group flex h-full flex-col p-5 sm:p-7">
+                  <Link
+                    to="/products"
+                    className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+                  >
+                    <div className="relative mb-5 aspect-square overflow-hidden rounded-sm bg-aquarium-2">
+                      <img
+                        src={product.image_url || heroAquarium}
+                        alt={product.name}
+                        loading="lazy"
+                        className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <span
+                        className={`absolute left-3 top-3 rounded-full bg-aquarium/85 px-3 py-1 text-[10px] font-medium uppercase tracking-wider ${product.status === "available" ? "text-leaf" : product.status === "low stock" ? "text-amber-200" : "text-stone-soft"}`}
+                      >
+                        {product.status}
+                      </span>
+                    </div>
+                    <p className="text-[9px] uppercase tracking-[0.25em] text-stone-soft">
+                      {product.category}
+                    </p>
+                    <h3 className="mt-2 font-display text-2xl italic text-bone group-hover:text-leaf">
+                      {product.name}
+                    </h3>
+                    <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-stone-soft">
+                      {product.info || "See the catalog for product details."}
+                    </p>
+                  </Link>
+                  <div className="mt-5 flex items-center justify-between border-t border-border/40 pt-4">
+                    <span className="font-mono text-leaf">₹{Number(product.price).toFixed(2)}</span>
+                    <Link
+                      to="/products"
+                      className="text-xs font-semibold uppercase tracking-[0.15em] text-bone hover:text-leaf"
+                    >
+                      View catalog →
+                    </Link>
                   </div>
-                  <div className="absolute bottom-3 right-3 font-mono text-[10px] text-bone/60">
-                    0{i + 1}
-                  </div>
-                </div>
-
-                <div className="mb-6">
-                  <h3 className="font-display italic text-3xl md:text-4xl text-bone mb-1">
-                    {s.name}
-                  </h3>
-                  <span className="text-[10px] uppercase tracking-[0.3em] text-stone-soft">
-                    {s.grade}
-                  </span>
-                </div>
-
-                <p className="text-sm text-stone leading-relaxed mb-8">{s.desc}</p>
-
-                <dl className="mt-auto grid grid-cols-3 gap-4 pt-6 border-t border-border">
-                  <Spec label="pH" value={s.ph} />
-                  <Spec label="Temp" value={s.temp} />
-                  <Spec label="Care" value={s.difficulty} />
-                </dl>
-              </article>
-            </Reveal>
-          ))}
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        ) : (
+          <p className="border border-border/40 p-8 text-center text-sm text-stone-soft">
+            Products will appear here when they are added to the catalog.
+          </p>
+        )}
+        <div className="mt-8 text-center">
+          <Link
+            to="/products"
+            className="inline-flex min-h-12 items-center justify-center border border-leaf/40 px-6 text-xs font-semibold uppercase tracking-[0.2em] text-leaf transition hover:bg-leaf/10"
+          >
+            Browse all products
+          </Link>
         </div>
       </div>
     </section>
-  );
-}
-
-function Spec({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[9px] font-mono uppercase tracking-widest text-stone-soft mb-1.5">
-        {label}
-      </dt>
-      <dd className="text-[11px] text-bone">{value}</dd>
-    </div>
   );
 }
 
@@ -471,9 +479,8 @@ function ArtOfKeeping() {
                 The Art of Keeping.
               </h2>
               <p className="text-stone max-w-[46ch] mx-auto mb-12 text-base md:text-lg leading-relaxed text-pretty relative">
-                Our drag-and-drop ecosystem builder pairs shrimp, plants, leaves, and
-                substrates — and tells you whether your tank will thrive before the first
-                drop of water.
+                Our drag-and-drop ecosystem builder pairs shrimp, plants, leaves, and substrates —
+                and tells you whether your tank will thrive before the first drop of water.
               </p>
 
               <div className="grid grid-cols-3 gap-px bg-border max-w-md mx-auto mb-12 text-left">
@@ -484,9 +491,7 @@ function ArtOfKeeping() {
                 ].map(([v, l]) => (
                   <div key={l} className="bg-aquarium px-4 py-4 text-center">
                     <div className="font-display italic text-3xl text-leaf mb-1">{v}</div>
-                    <div className="text-[9px] uppercase tracking-widest text-stone-soft">
-                      {l}
-                    </div>
+                    <div className="text-[9px] uppercase tracking-widest text-stone-soft">{l}</div>
                   </div>
                 ))}
               </div>
@@ -504,7 +509,6 @@ function ArtOfKeeping() {
         </div>
       </div>
     </section>
-  
   );
 }
 
@@ -519,18 +523,27 @@ function Footer() {
               JalPearl<span className="text-leaf">—</span>
             </div>
             <p className="text-sm text-stone-soft max-w-[34ch] leading-loose">
-              Dedicated to the quiet beauty of the freshwater world. We provide more than
-              just inhabitants; we provide the spark for your own aquatic story.
+              Dedicated to the quiet beauty of the freshwater world. We provide more than just
+              inhabitants; we provide the spark for your own aquatic story.
             </p>
           </div>
 
           <FooterCol
-            title="Discovery"
-            items={["The Gallery", "Living Scapes", "Rare Finds", "Botanicals"]}
+            title="Shop"
+            items={[
+              { label: "Browse products", to: "/products" },
+              { label: "Shopping cart", to: "/cart" },
+              { label: "My orders", to: "/orders" },
+            ]}
           />
           <FooterCol
-            title="Studio"
-            items={["Breeder's Journal", "Care Philosophy", "Contact", "Archive"]}
+            title="Discover"
+            items={[
+              { label: "About JalPearl", to: "/about" },
+              { label: "Care guides", to: "/guides" },
+              { label: "Order information", to: "/help" },
+              { label: "Privacy overview", to: "/privacy" },
+            ]}
           />
         </div>
 
@@ -543,19 +556,30 @@ function Footer() {
   );
 }
 
-function FooterCol({ title, items }: { title: string; items: string[] }) {
+function FooterCol({
+  title,
+  items,
+}: {
+  title: string;
+  items: {
+    label: string;
+    to: "/products" | "/cart" | "/orders" | "/about" | "/guides" | "/help" | "/privacy";
+  }[];
+}) {
   return (
     <div className="space-y-5">
       <span className="block text-[10px] uppercase tracking-[0.35em] text-bone font-semibold">
         {title}
       </span>
       <ul className="space-y-3 text-xs text-stone-soft">
-        {items.map((it) => (
-          <li
-            key={it}
-            className="hover:text-bone transition-colors cursor-pointer"
-          >
-            {it}
+        {items.map((item) => (
+          <li key={item.label}>
+            <Link
+              to={item.to}
+              className="transition-colors hover:text-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+            >
+              {item.label}
+            </Link>
           </li>
         ))}
       </ul>

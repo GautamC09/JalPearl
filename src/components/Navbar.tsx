@@ -1,21 +1,38 @@
-import { Link } from '@tanstack/react-router';
-import { ShoppingCart, User, Menu, X, LogOut, Settings } from 'lucide-react';
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
-import { useCart } from '../contexts/CartContext';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { CartDrawer } from './CartDrawer';
+import { Link } from "@tanstack/react-router";
+import { ShoppingCart, User, Menu, X, LogOut, Settings, ClipboardList } from "lucide-react";
+import { useCallback, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "../contexts/AuthContext";
+import { useCart } from "../contexts/CartContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
+import { CartDrawer } from "./CartDrawer";
+import { toast } from "sonner";
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
-  const { totalItems, clearCart } = useCart();
+  const { totalItems } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
 
   const handleSignOut = async () => {
-    clearCart();
-    await signOut();
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      toast.success("You’re signed out.");
+      return true;
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+      return false;
+    } finally {
+      setIsSigningOut(false);
+    }
   };
 
   return (
@@ -25,11 +42,20 @@ export function Navbar() {
           <Link to="/" className="font-display italic text-xl tracking-tight text-bone z-50">
             JalPearl
           </Link>
-          
+
           <nav className="hidden md:flex gap-10 text-[10px] uppercase tracking-[0.3em] text-stone-soft font-medium">
-            <Link to="/" className="hover:text-bone transition-colors [&.active]:text-bone">Home</Link>
-            <Link to="/products" className="hover:text-bone transition-colors [&.active]:text-bone">Products</Link>
-            <Link to="/about" className="hover:text-bone transition-colors [&.active]:text-bone">About</Link>
+            <Link to="/" className="hover:text-bone transition-colors [&.active]:text-bone">
+              Home
+            </Link>
+            <Link to="/products" className="hover:text-bone transition-colors [&.active]:text-bone">
+              Products
+            </Link>
+            <Link to="/about" className="hover:text-bone transition-colors [&.active]:text-bone">
+              About
+            </Link>
+            <Link to="/guides" className="hover:text-bone transition-colors [&.active]:text-bone">
+              Guides
+            </Link>
           </nav>
 
           <div className="hidden md:flex items-center gap-6 text-bone">
@@ -47,33 +73,64 @@ export function Navbar() {
                 <DropdownMenu>
                   <DropdownMenuTrigger className="flex items-center gap-2 hover:text-leaf transition-colors text-sm font-medium outline-none">
                     <User className="size-5" />
-                    <span className="max-w-[100px] truncate">{user.email?.split('@')[0]}</span>
+                    <span className="max-w-25 truncate">{user.email?.split("@")[0]}</span>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48 bg-aquarium-2 border-border/40 text-bone">
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-48 bg-aquarium-2 border-border/40 text-bone"
+                  >
                     {isAdmin && (
-                      <DropdownMenuItem asChild className="hover:bg-aquarium hover:text-leaf focus:bg-aquarium focus:text-leaf cursor-pointer">
+                      <DropdownMenuItem
+                        asChild
+                        className="hover:bg-aquarium hover:text-leaf focus:bg-aquarium focus:text-leaf cursor-pointer"
+                      >
                         <Link to="/admin" className="flex items-center gap-2 w-full">
                           <Settings className="size-4" />
                           Dashboard
                         </Link>
                       </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem onClick={handleSignOut} className="text-destructive hover:bg-aquarium focus:bg-aquarium focus:text-destructive cursor-pointer flex items-center gap-2">
+                    <DropdownMenuItem
+                      asChild
+                      className="cursor-pointer hover:bg-aquarium hover:text-leaf focus:bg-aquarium focus:text-leaf"
+                    >
+                      <Link to="/orders" className="flex w-full items-center gap-2">
+                        <ClipboardList className="size-4" />
+                        My orders
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={handleSignOut}
+                      disabled={isSigningOut}
+                      className="text-destructive hover:bg-aquarium focus:bg-aquarium focus:text-destructive cursor-pointer flex items-center gap-2"
+                    >
                       <LogOut className="size-4" />
-                      Sign out
+                      {isSigningOut ? "Signing out…" : "Sign out"}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
             ) : (
-              <Link to="/login" className="text-[10px] uppercase tracking-[0.3em] text-stone-soft hover:text-bone transition-colors font-medium">
+              <Link
+                to="/login"
+                className="text-[10px] uppercase tracking-[0.3em] text-stone-soft hover:text-bone transition-colors font-medium"
+              >
                 Sign In
               </Link>
             )}
-            <button onClick={() => setIsCartOpen(true)} className="relative hover:text-leaf transition-colors flex items-center gap-1 group">
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              aria-label={`Open shopping cart${totalItems ? `, ${totalItems} items` : ""}`}
+              aria-haspopup="dialog"
+              className="relative hover:text-leaf transition-colors flex items-center gap-1 group"
+            >
               <ShoppingCart className="size-5" />
               {totalItems > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-leaf text-aquarium text-[10px] font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 -right-2 bg-leaf text-aquarium text-[10px] font-bold h-4 min-w-4 px-1 rounded-full flex items-center justify-center"
+                >
                   {totalItems}
                 </span>
               )}
@@ -81,16 +138,31 @@ export function Navbar() {
           </div>
 
           <div className="flex md:hidden items-center gap-4 z-50">
-            <button className="relative text-bone hover:text-leaf transition-colors">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                setIsCartOpen(true);
+              }}
+              aria-label={`Open shopping cart${totalItems ? `, ${totalItems} items` : ""}`}
+              aria-haspopup="dialog"
+              className="relative text-bone hover:text-leaf transition-colors"
+            >
               <ShoppingCart className="size-5" />
               {totalItems > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-leaf text-aquarium text-[10px] font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 -right-2 bg-leaf text-aquarium text-[10px] font-bold h-4 min-w-4 px-1 rounded-full flex items-center justify-center"
+                >
                   {totalItems}
                 </span>
               )}
             </button>
-            <button 
+            <button
+              type="button"
               className="text-bone p-2"
+              aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={isOpen}
               onClick={() => setIsOpen(!isOpen)}
             >
               {isOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -100,7 +172,7 @@ export function Navbar() {
       </header>
 
       {/* Cart Drawer */}
-      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+      <CartDrawer isOpen={isCartOpen} onClose={closeCart} />
 
       {/* Mobile Side Panel */}
       <AnimatePresence>
@@ -134,9 +206,16 @@ export function Navbar() {
               >
                 About
               </Link>
-              
+              <Link
+                to="/guides"
+                onClick={() => setIsOpen(false)}
+                className="text-lg uppercase tracking-[0.3em] text-stone-soft hover:text-bone transition-colors [&.active]:text-bone"
+              >
+                Guides
+              </Link>
+
               <div className="w-12 h-px bg-border/40 mx-auto my-4" />
-              
+
               {user ? (
                 <>
                   {isAdmin && (
@@ -148,14 +227,23 @@ export function Navbar() {
                       Admin Panel
                     </Link>
                   )}
+                  <Link
+                    to="/orders"
+                    onClick={() => setIsOpen(false)}
+                    className="text-lg uppercase tracking-[0.3em] text-stone-soft transition-colors hover:text-bone"
+                  >
+                    My Orders
+                  </Link>
                   <button
                     onClick={async () => {
-                      await handleSignOut();
-                      setIsOpen(false);
+                      const signedOut = await handleSignOut();
+                      if (signedOut) setIsOpen(false);
                     }}
-                    className="text-lg uppercase tracking-[0.3em] text-destructive hover:text-destructive/80 transition-colors"
+                    disabled={isSigningOut}
+                    aria-busy={isSigningOut}
+                    className="text-lg uppercase tracking-[0.3em] text-destructive hover:text-destructive/80 transition-colors disabled:cursor-wait disabled:opacity-60"
                   >
-                    Sign Out
+                    {isSigningOut ? "Signing out…" : "Sign Out"}
                   </button>
                 </>
               ) : (

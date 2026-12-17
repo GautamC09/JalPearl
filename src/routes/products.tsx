@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X, Info, Filter, ArrowRight, ShieldCheck, Plus, Minus, Loader2 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { useCart } from "../contexts/CartContext";
-import { supabase } from "../integrations/supabase/client";
+import { toast } from "sonner";
+import { getPublicProducts } from "../lib/catalog.functions";
 import shrimpBlueDream from "@/assets/shrimp-blue-dream.jpg";
 import storyHabitat from "@/assets/story-habitat.jpg";
 import storyHeritage from "@/assets/story-heritage.jpg";
@@ -17,7 +18,8 @@ export const Route = createFileRoute("/products")({
       { title: "JalPearl — Curated Aquascaping & Shrimp Ecosystems" },
       {
         name: "description",
-        content: "Browse our premium Neocaridina shrimp strains, botanicals, plants, accessories, and aquascaping tools. Designed for living art.",
+        content:
+          "Browse our premium Neocaridina shrimp strains, botanicals, plants, accessories, and aquascaping tools. Designed for living art.",
       },
     ],
   }),
@@ -41,7 +43,13 @@ interface Product {
 interface ProductRow {
   id: string;
   name: string;
-  category: "NEOCARIDINA SHRIMPS" | "SHRIMP" | "ACCESSORIES" | "PLANTS" | "BOTANICALS" | "AQUASCAPING";
+  category:
+    | "NEOCARIDINA SHRIMPS"
+    | "SHRIMP"
+    | "ACCESSORIES"
+    | "PLANTS"
+    | "BOTANICALS"
+    | "AQUASCAPING";
   status: "available" | "low stock" | "out of stock";
   price: number | string;
   info: string | null;
@@ -63,8 +71,6 @@ const FALLBACK_IMAGE_BY_CATEGORY: Record<Product["category"], string> = {
   aquascaping: storyHabitat,
 };
 
-const db = supabase as any;
-
 const CATEGORIES = [
   { id: "all", name: "All Products" },
   { id: "shrimps", name: "Neocaridina Shrimps" },
@@ -79,22 +85,53 @@ function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const modalCloseRef = useRef<HTMLButtonElement>(null);
   const { addToCart } = useCart();
 
   const productsQuery = useQuery({
     queryKey: ["products-catalog"],
     queryFn: async () => {
-      const { data, error } = await db.from("products").select("*").order("created_at", { ascending: false });
-
-      if (error) {
-        throw error;
-      }
-
-      return ((data ?? []) as ProductRow[]).map(mapProductRowToUiProduct);
+      const data = await getPublicProducts();
+      return (data as ProductRow[]).map(mapProductRowToUiProduct);
     },
   });
 
-  const products = productsQuery.data ?? [];
+  const products = useMemo(() => productsQuery.data ?? [], [productsQuery.data]);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    modalCloseRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedProduct(null);
+      if (event.key !== "Tab") return;
+      const dialog = modalCloseRef.current?.closest<HTMLElement>('[role="dialog"]');
+      if (!dialog) return;
+      const focusable = [
+        ...dialog.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]',
+        ),
+      ];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      returnFocusRef.current?.focus();
+    };
+  }, [selectedProduct]);
 
   const filteredProducts = useMemo(
     () =>
@@ -116,7 +153,10 @@ function ProductsPage() {
       <Navbar />
 
       {/* Caustic Ambient Overlay */}
-      <div className="absolute inset-0 caustic-overlay opacity-30 pointer-events-none z-0" style={{ height: "450px" }} />
+      <div
+        className="absolute inset-0 caustic-overlay opacity-30 pointer-events-none z-0"
+        style={{ height: "450px" }}
+      />
 
       {/* Page Title & Intro */}
       <section className="relative z-10 max-w-7xl mx-auto px-6 md:px-10 mb-16 mt-6">
@@ -124,11 +164,13 @@ function ProductsPage() {
           <span className="text-[10px] uppercase tracking-[0.4em] text-leaf font-semibold mb-3 block">
             Ecosystem Catalog
           </span>
-          <h1 className="font-display italic text-5xl md:text-7xl text-bone leading-[1.0] mb-6">
+          <h1 className="font-display italic text-5xl md:text-7xl text-bone leading-none mb-6">
             Curated Essentials<span className="text-leaf">.</span>
           </h1>
           <p className="text-stone leading-relaxed text-sm md:text-base text-pretty">
-            Explore our precision-bred Neocaridina shrimp strains, hand-selected hardscapes, botanical humics, and live flora. Every item is verified safe and conditioned for living aquariums.
+            Explore our precision-bred Neocaridina shrimp strains, hand-selected hardscapes,
+            botanical humics, and live flora. Every item is verified safe and conditioned for living
+            aquariums.
           </p>
         </div>
       </section>
@@ -141,11 +183,11 @@ function ProductsPage() {
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => setSelectedCategory(cat.id)}
+                aria-pressed={selectedCategory === cat.id}
                 className={`relative px-4 py-2 text-[10px] uppercase tracking-[0.2em] font-medium transition-all ${
-                  selectedCategory === cat.id
-                    ? "text-bone"
-                    : "text-stone-soft hover:text-bone"
+                  selectedCategory === cat.id ? "text-bone" : "text-stone-soft hover:text-bone"
                 }`}
               >
                 {selectedCategory === cat.id && (
@@ -164,12 +206,16 @@ function ProductsPage() {
           <div className="relative w-full lg:w-72">
             <input
               type="text"
-              placeholder="Search database..."
+              aria-label="Search products by name or description"
+              placeholder="Search products..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-aquarium-2/50 text-xs border border-border px-4 py-2.5 rounded-sm focus:outline-none focus:border-leaf text-bone placeholder-stone-soft font-mono"
             />
-            <Filter className="absolute right-3 top-3 size-3.5 text-stone-soft pointer-events-none" />
+            <Filter
+              className="pointer-events-none absolute right-3 top-3 size-3.5 text-stone-soft"
+              aria-hidden="true"
+            />
           </div>
         </div>
       </section>
@@ -184,7 +230,9 @@ function ProductsPage() {
               className="text-center py-20 border border-dashed border-border/30 rounded-sm"
             >
               <Loader2 className="size-8 text-stone-soft mx-auto mb-4 animate-spin" />
-              <p className="text-sm text-stone-soft font-mono">Loading products...</p>
+              <p role="status" className="text-sm text-stone-soft font-mono">
+                Loading products...
+              </p>
             </motion.div>
           ) : productsQuery.isError ? (
             <motion.div
@@ -193,7 +241,16 @@ function ProductsPage() {
               className="text-center py-20 border border-dashed border-border/30 rounded-sm"
             >
               <Info className="size-8 text-stone-soft mx-auto mb-4" />
-              <p className="text-sm text-stone-soft font-mono">Could not load products from database.</p>
+              <p className="text-sm text-stone-soft font-mono">
+                Could not load products from database.
+              </p>
+              <button
+                type="button"
+                onClick={() => void productsQuery.refetch()}
+                className="mt-4 min-h-10 rounded-md border border-leaf/40 px-4 text-sm font-medium text-leaf transition hover:bg-leaf/10"
+              >
+                Try again
+              </button>
             </motion.div>
           ) : filteredProducts.length > 0 ? (
             <motion.div
@@ -208,15 +265,27 @@ function ProductsPage() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.3 }}
                   key={product.id}
-                  onClick={() => {
-                    setSelectedProduct(product);
+                  onClick={(event) => {
+                    returnFocusRef.current = event.currentTarget;
                     setQuantity(1);
+                    setSelectedProduct(product);
                   }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      returnFocusRef.current = event.currentTarget;
+                      setQuantity(1);
+                      setSelectedProduct(product);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View details for ${product.name}`}
                   className="group cursor-pointer bg-aquarium-2/20 hover:bg-aquarium-2/40 border border-border/40 hover:border-leaf/30 transition-all duration-300 p-3 sm:p-5 flex flex-col justify-between rounded-sm"
                 >
                   <div>
                     {/* Image Area */}
-                    <div className="relative overflow-hidden aspect-square sm:aspect-[4/3] rounded-sm mb-3 sm:mb-5 bg-aquarium-2">
+                    <div className="relative overflow-hidden aspect-square sm:aspect-4/3 rounded-sm mb-3 sm:mb-5 bg-aquarium-2">
                       <ProductImage
                         src={product.image}
                         fallbackSrc={FALLBACK_IMAGE_BY_CATEGORY[product.category]}
@@ -224,7 +293,7 @@ function ProductsPage() {
                         className="w-full h-full object-cover scale-105 group-hover:scale-100 transition-transform duration-700 ease-out"
                       />
                       <div className="absolute inset-0 ring-1 ring-inset ring-white/5 rounded-sm pointer-events-none" />
-                      
+
                       {/* Availability Tag */}
                       <span className="absolute top-2.5 left-2.5 flex items-center gap-1 text-[8px] font-mono uppercase tracking-widest text-bone bg-aquarium/80 px-2 py-0.5 rounded-full">
                         <span
@@ -232,8 +301,8 @@ function ProductsPage() {
                             product.status === "Available"
                               ? "bg-leaf"
                               : product.status === "Low Stock"
-                              ? "bg-amber-400"
-                              : "bg-crustacean"
+                                ? "bg-amber-400"
+                                : "bg-crustacean"
                           }`}
                         />
                         {product.status}
@@ -256,7 +325,9 @@ function ProductsPage() {
                   </div>
 
                   <div className="pt-3 sm:pt-4 border-t border-border/40 flex flex-col sm:flex-row justify-between items-start sm:items-center mt-auto gap-2 sm:gap-0">
-                    <span className="text-sm sm:text-base font-mono text-leaf">₹{product.price.toFixed(2)}</span>
+                    <span className="text-sm sm:text-base font-mono text-leaf">
+                      ₹{product.price.toFixed(2)}
+                    </span>
                     <span className="text-[8px] uppercase tracking-[0.2em] text-stone-soft group-hover:text-bone group-hover:translate-x-1 transition-all flex items-center gap-1.5 font-medium">
                       Details <ArrowRight className="size-3" />
                     </span>
@@ -271,7 +342,19 @@ function ProductsPage() {
               className="text-center py-20 border border-dashed border-border/30 rounded-sm"
             >
               <Info className="size-8 text-stone-soft mx-auto mb-4" />
-              <p className="text-sm text-stone-soft font-mono">No products match your parameters.</p>
+              <p className="text-sm text-stone-soft font-mono">No products match your search.</p>
+              {(searchQuery || selectedCategory !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("all");
+                  }}
+                  className="mt-4 min-h-10 rounded-md border border-leaf/40 px-4 text-sm font-medium text-leaf transition hover:bg-leaf/10"
+                >
+                  Clear filters
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -288,6 +371,10 @@ function ProductsPage() {
             onClick={() => setSelectedProduct(null)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="product-modal-title"
+              tabIndex={-1}
               initial={{ scale: 0.95, y: 15 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 15 }}
@@ -297,21 +384,24 @@ function ProductsPage() {
             >
               {/* Close Button */}
               <button
+                ref={modalCloseRef}
+                type="button"
                 onClick={() => setSelectedProduct(null)}
+                aria-label="Close product details"
                 className="absolute top-4 right-4 z-20 text-stone hover:text-bone bg-aquarium/60 hover:bg-aquarium p-2 rounded-full border border-border/40 transition-all"
               >
                 <X className="size-4" />
               </button>
 
               {/* Product Image Area */}
-              <div className="w-full md:w-1/2 relative bg-aquarium h-64 md:h-auto min-h-[250px]">
+              <div className="w-full md:w-1/2 relative bg-aquarium h-64 md:h-auto min-h-62.5">
                 <ProductImage
                   src={selectedProduct.image}
                   fallbackSrc={FALLBACK_IMAGE_BY_CATEGORY[selectedProduct.category]}
                   alt={selectedProduct.name}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-aquarium-2 via-transparent to-transparent opacity-80" />
+                <div className="absolute inset-0 bg-linear-to-t md:bg-linear-to-r from-aquarium-2 via-transparent to-transparent opacity-80" />
               </div>
 
               {/* Product Details Content */}
@@ -328,11 +418,16 @@ function ProductsPage() {
                   </div>
 
                   {/* Title & Price */}
-                  <h2 className="font-display italic text-3xl md:text-4xl text-bone mb-3 leading-tight">
+                  <h2
+                    id="product-modal-title"
+                    className="font-display italic text-3xl md:text-4xl text-bone mb-3 leading-tight"
+                  >
                     {selectedProduct.name}
                   </h2>
                   <div className="flex items-baseline gap-4 mb-6">
-                    <span className="text-2xl font-mono text-leaf">₹{selectedProduct.price.toFixed(2)}</span>
+                    <span className="text-2xl font-mono text-leaf">
+                      ₹{selectedProduct.price.toFixed(2)}
+                    </span>
                   </div>
 
                   {/* Description */}
@@ -347,7 +442,10 @@ function ProductsPage() {
                     </h4>
                     <dl className="grid grid-cols-2 gap-3">
                       {Object.entries(selectedProduct.specs).map(([key, value]) => (
-                        <div key={key} className="min-w-0 bg-aquarium/50 border border-border/40 p-3 rounded-sm">
+                        <div
+                          key={key}
+                          className="min-w-0 bg-aquarium/50 border border-border/40 p-3 rounded-sm"
+                        >
                           <dt className="text-[8px] font-mono uppercase tracking-widest text-stone-soft mb-1 wrap-anywhere">
                             {key}
                           </dt>
@@ -375,32 +473,37 @@ function ProductsPage() {
 
                 {/* CTA Action */}
                 <div className="flex gap-4 pt-4 border-t border-border/40 mt-auto">
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => {
                       addToCart({
                         id: selectedProduct.id,
                         name: selectedProduct.name,
                         price: selectedProduct.price,
                         image: selectedProduct.image,
-                        quantity: quantity
+                        quantity: quantity,
                       });
+                      toast.success(`${selectedProduct.name} added to your cart.`);
                       setSelectedProduct(null);
                     }}
-                    className="flex-1 bg-bone text-aquarium hover:bg-leaf hover:text-bone text-xs font-semibold uppercase tracking-[0.2em] py-3.5 transition-colors duration-300 rounded-sm"
+                    disabled={selectedProduct.status === "Out of Stock"}
+                    className="flex-1 bg-bone text-aquarium hover:bg-leaf hover:text-bone text-xs font-semibold uppercase tracking-[0.2em] py-3.5 transition-colors duration-300 rounded-sm disabled:cursor-not-allowed disabled:bg-border disabled:text-stone-soft"
                   >
-                    Add to Cart
+                    {selectedProduct.status === "Out of Stock" ? "Out of Stock" : "Add to Cart"}
                   </button>
                   <div className="flex items-center border border-border/60 text-stone rounded-sm">
-                    <button 
+                    <button
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="p-3 hover:text-bone transition-colors"
+                      disabled={quantity <= 1}
+                      className="p-3 hover:text-bone transition-colors disabled:cursor-not-allowed disabled:text-stone-soft"
                     >
                       <Minus className="size-4" />
                     </button>
                     <span className="w-8 text-center font-mono text-sm">{quantity}</span>
-                    <button 
+                    <button
                       onClick={() => setQuantity(quantity + 1)}
-                      className="p-3 hover:text-bone transition-colors"
+                      disabled={quantity >= 50}
+                      className="p-3 hover:text-bone transition-colors disabled:cursor-not-allowed disabled:text-stone-soft"
                     >
                       <Plus className="size-4" />
                     </button>
@@ -421,31 +524,59 @@ function ProductsPage() {
                 JalPearl<span className="text-leaf">—</span>
               </div>
               <p className="text-xs text-stone-soft max-w-[34ch] leading-loose">
-                Dedicated to the quiet beauty of the freshwater world. We provide more than just inhabitants; we provide the spark for your own aquatic story.
+                Dedicated to the quiet beauty of the freshwater world. We provide more than just
+                inhabitants; we provide the spark for your own aquatic story.
               </p>
             </div>
 
             <div className="space-y-4">
               <span className="block text-[10px] uppercase tracking-[0.35em] text-bone font-semibold">
-                Discovery
+                Discover
               </span>
               <ul className="space-y-2.5 text-xs text-stone-soft">
-                <li><Link to="/products" className="hover:text-bone transition-colors">The Gallery</Link></li>
-                <li><Link to="/products" className="hover:text-bone transition-colors">Living Scapes</Link></li>
-                <li><Link to="/products" className="hover:text-bone transition-colors">Rare Finds</Link></li>
-                <li><Link to="/products" className="hover:text-bone transition-colors">Botanicals</Link></li>
+                <li>
+                  <Link to="/products" className="hover:text-bone transition-colors">
+                    All products
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/guides" className="hover:text-bone transition-colors">
+                    Care guides
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/about" className="hover:text-bone transition-colors">
+                    About JalPearl
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/cart" className="hover:text-bone transition-colors">
+                    Shopping cart
+                  </Link>
+                </li>
               </ul>
             </div>
-            
+
             <div className="space-y-4">
               <span className="block text-[10px] uppercase tracking-[0.35em] text-bone font-semibold">
-                Studio
+                Orders & support
               </span>
               <ul className="space-y-2.5 text-xs text-stone-soft">
-                <li><Link to="/" className="hover:text-bone transition-colors">Breeder's Journal</Link></li>
-                <li><Link to="/" className="hover:text-bone transition-colors">Care Philosophy</Link></li>
-                <li><Link to="/" className="hover:text-bone transition-colors">Contact</Link></li>
-                <li><Link to="/" className="hover:text-bone transition-colors">Archive</Link></li>
+                <li>
+                  <Link to="/orders" className="hover:text-bone transition-colors">
+                    My orders
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/help" className="hover:text-bone transition-colors">
+                    Order information
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="hover:text-bone transition-colors">
+                    Privacy overview
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
@@ -495,9 +626,10 @@ function ProductImage({
 function mapProductRowToUiProduct(row: ProductRow): Product {
   const category = mapCategory(row.category);
   const longDesc = row.info?.trim() || "More product details will be added soon.";
-  const ecosystem = row.ecosystem_parameters && typeof row.ecosystem_parameters === "object"
-    ? row.ecosystem_parameters
-    : {};
+  const ecosystem =
+    row.ecosystem_parameters && typeof row.ecosystem_parameters === "object"
+      ? row.ecosystem_parameters
+      : {};
 
   return {
     id: row.id,
@@ -513,9 +645,7 @@ function mapProductRowToUiProduct(row: ProductRow): Product {
   };
 }
 
-function mapCategory(
-  category: ProductRow["category"],
-): Product["category"] {
+function mapCategory(category: ProductRow["category"]): Product["category"] {
   if (category === "NEOCARIDINA SHRIMPS" || category === "SHRIMP") {
     return "shrimps";
   }

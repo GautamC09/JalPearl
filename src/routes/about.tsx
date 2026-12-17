@@ -1,14 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useRef, useState } from "react";
-import { ArrowRight, BookOpen, HeartPulse, Droplets } from "lucide-react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
+import { BookOpen, HeartPulse, Droplets } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 
 import heroAquarium from "@/assets/hero-aquarium.jpg";
 import storyHeritage from "@/assets/story-heritage.jpg";
 import storyHabitat from "@/assets/story-habitat.jpg";
 import shrimpFireRed from "@/assets/shrimp-fire-red.jpg";
-import { guidesData } from "@/data/guides";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -16,7 +15,8 @@ export const Route = createFileRoute("/about")({
       { title: "JalPearl — About Us & Care Guide" },
       {
         name: "description",
-        content: "Learn about the passion behind JalPearl, our commitment to natural aquascaping, and read our expert care guides.",
+        content:
+          "Learn about the passion behind JalPearl, our commitment to natural aquascaping, and read our expert care guides.",
       },
     ],
   }),
@@ -59,13 +59,10 @@ function AboutPage() {
       <Navbar />
       <Hero />
       <StorySections />
-      <CareGuide />
       <Footer />
     </main>
   );
 }
-
-
 
 /* ---------- Hero ---------- */
 function Hero() {
@@ -111,10 +108,7 @@ function Hero() {
       {/* Bubble particles */}
       <Bubbles />
 
-      <motion.div
-        style={{ opacity }}
-        className="relative z-10 px-6 max-w-4xl text-center"
-      >
+      <motion.div style={{ opacity }} className="relative z-10 px-6 max-w-4xl text-center">
         <motion.span
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -140,7 +134,9 @@ function Hero() {
           transition={{ duration: 1, ease: EASE_OUT_EXPO, delay: 0.4 }}
           className="text-base md:text-xl text-stone max-w-[50ch] mx-auto text-pretty leading-relaxed mb-12"
         >
-          JalPearl was born from a deep reverence for the delicate balance of aquatic ecosystems. We don't just sell shrimp; we curate living masterpieces, focusing on the harmony between flora, fauna, and the water that sustains them.
+          JalPearl was born from a deep reverence for the delicate balance of aquatic ecosystems. We
+          don't just sell shrimp; we curate living masterpieces, focusing on the harmony between
+          flora, fauna, and the water that sustains them.
         </motion.p>
 
         <motion.div
@@ -199,7 +195,7 @@ function StorySections() {
     },
     {
       title: "Learn With Us",
-      desc: "We believe a successful aquarist is an educated one. Our care guides and detailed journals shed light on water parameters, humic acids, and the art of breeding, giving you the knowledge to build a sustainable environment.",
+      desc: "We believe a successful aquarist is an educated one. Our guides and editorial notes are built to help you understand water parameters, humic acids, and the art of breeding.",
       icon: <BookOpen className="size-6 text-leaf mb-4" />,
       align: "right",
       img: storyHabitat,
@@ -218,7 +214,9 @@ function StorySections() {
       <div className="max-w-6xl mx-auto space-y-24 md:space-y-32">
         {sections.map((sec, i) => (
           <Reveal key={sec.title} delay={0.1}>
-            <div className={`flex flex-col gap-12 lg:gap-20 items-center ${sec.align === "right" ? "lg:flex-row-reverse" : "lg:flex-row"}`}>
+            <div
+              className={`flex flex-col gap-12 lg:gap-20 items-center ${sec.align === "right" ? "lg:flex-row-reverse" : "lg:flex-row"}`}
+            >
               {/* Image Side */}
               <div className="w-full lg:w-1/2">
                 <div className="relative overflow-hidden rounded-sm aspect-[4/3] outline outline-1 -outline-offset-1 outline-white/5 bg-aquarium">
@@ -249,72 +247,6 @@ function StorySections() {
   );
 }
 
-/* ---------- Care Guide (Blogs) ---------- */
-function CareGuide() {
-  return (
-    <section className="relative py-24 md:py-32 px-6 md:px-10 border-t border-border/40">
-      <div className="max-w-7xl mx-auto">
-        <Reveal>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
-            <div>
-              <span className="block text-[10px] uppercase tracking-[0.4em] text-leaf font-semibold mb-4">
-                From The Owner's Desk
-              </span>
-              <h2 className="font-display italic text-4xl md:text-5xl text-bone leading-[1.05]">
-                Care Guides & Journals.
-              </h2>
-            </div>
-            <button className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-stone-soft hover:text-bone transition-colors border-b border-border pb-1 hover:border-bone">
-              View All Entries <ArrowRight className="size-3" />
-            </button>
-          </div>
-        </Reveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {guidesData.map((blog, i) => (
-            <Reveal key={blog.id} delay={i * 0.1}>
-              <Link 
-                to="/guides/$guideId" 
-                params={{ guideId: blog.id }}
-                className="block group cursor-pointer"
-              >
-                <article>
-                  <div className="relative overflow-hidden aspect-[16/10] bg-aquarium-2 rounded-sm mb-6">
-                    <img
-                      src={blog.image}
-                      alt={blog.title}
-                      className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
-                    />
-                    <div className="absolute top-4 left-4 bg-aquarium/80 backdrop-blur-sm px-3 py-1.5 rounded-full border border-border/50 text-[9px] uppercase tracking-[0.2em] text-bone">
-                      {blog.category}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-[10px] font-mono text-stone-soft mb-3 uppercase tracking-widest">
-                    <span>{blog.date}</span>
-                  </div>
-
-                  <h3 className="font-display italic text-2xl text-bone mb-3 group-hover:text-leaf transition-colors leading-snug text-balance">
-                    {blog.title}
-                  </h3>
-
-                  <p className="text-stone text-sm leading-relaxed mb-5">
-                    {blog.excerpt}
-                  </p>
-
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-stone-soft group-hover:text-bone transition-colors flex items-center gap-1.5 font-medium">
-                    Read Journal <ArrowRight className="size-3" />
-                  </div>
-                </article>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ---------- Footer ---------- */
 function Footer() {
   return (
@@ -326,18 +258,26 @@ function Footer() {
               JalPearl<span className="text-leaf">—</span>
             </div>
             <p className="text-sm text-stone-soft max-w-[34ch] leading-loose">
-              Dedicated to the quiet beauty of the freshwater world. We provide more than
-              just inhabitants; we provide the spark for your own aquatic story.
+              Dedicated to the quiet beauty of the freshwater world. We provide more than just
+              inhabitants; we provide the spark for your own aquatic story.
             </p>
           </div>
 
           <FooterCol
-            title="Discovery"
-            items={["The Gallery", "Living Scapes", "Rare Finds", "Botanicals"]}
+            title="Shop & learn"
+            items={[
+              { label: "Browse products", to: "/products" },
+              { label: "Care guides", to: "/guides" },
+              { label: "Order information", to: "/help" },
+            ]}
           />
           <FooterCol
-            title="Studio"
-            items={["Breeder's Journal", "Care Philosophy", "Contact", "Archive"]}
+            title="Your account"
+            items={[
+              { label: "Shopping cart", to: "/cart" },
+              { label: "My orders", to: "/orders" },
+              { label: "Privacy overview", to: "/privacy" },
+            ]}
           />
         </div>
 
@@ -350,19 +290,30 @@ function Footer() {
   );
 }
 
-function FooterCol({ title, items }: { title: string; items: string[] }) {
+function FooterCol({
+  title,
+  items,
+}: {
+  title: string;
+  items: {
+    label: string;
+    to: "/products" | "/guides" | "/help" | "/cart" | "/orders" | "/privacy";
+  }[];
+}) {
   return (
     <div className="space-y-5">
       <span className="block text-[10px] uppercase tracking-[0.35em] text-bone font-semibold">
         {title}
       </span>
       <ul className="space-y-3 text-xs text-stone-soft">
-        {items.map((it) => (
-          <li
-            key={it}
-            className="hover:text-bone transition-colors cursor-pointer"
-          >
-            {it}
+        {items.map((item) => (
+          <li key={item.label}>
+            <Link
+              to={item.to}
+              className="transition-colors hover:text-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+            >
+              {item.label}
+            </Link>
           </li>
         ))}
       </ul>

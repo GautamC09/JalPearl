@@ -1,12 +1,19 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { getCurrentAuth, signOutCurrentUser } from "../lib/auth.functions";
+
+export interface AuthUser {
+  id: string;
+  email: string | null;
+  userMetadata: Record<string, unknown>;
+}
 
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: AuthUser | null;
+  session: { user: AuthUser } | null;
   loading: boolean;
+  authUnavailable: boolean;
   signOut: () => Promise<void>;
+  refreshAuth: () => Promise<void>;
   isAdmin: boolean;
 }
 
@@ -14,101 +21,69 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
   loading: true,
+  authUnavailable: false,
   signOut: async () => {},
+  refreshAuth: async () => {},
   isAdmin: false,
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [initializing, setInitializing] = useState(true);
-  const [profileLoading, setProfileLoading] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [authUnavailable, setAuthUnavailable] = useState(false);
+  const authRequestId = useRef(0);
+  const signingOut = useRef(false);
 
-  const loading = initializing || profileLoading;
-
-  const checkIfAdmin = async (userId?: string) => {
-    if (!userId) {
-      setIsAdmin(false);
-      setProfileLoading(false);
-      return;
-    }
-
-    setProfileLoading(true);
-
+  const refreshAuth = useCallback(async () => {
+    if (signingOut.current) return;
+    const requestId = ++authRequestId.current;
     try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", userId)
-        .single();
-
-      if (error) {
-        console.error("Error fetching profile role:", error);
-        setIsAdmin(false);
-      } else {
-        setIsAdmin(data?.role === "admin");
+      const auth = await getCurrentAuth();
+      if (requestId !== authRequestId.current) return;
+      setUser(auth ? { id: auth.id, email: auth.email, userMetadata: auth.userMetadata } : null);
+      setIsAdmin(auth?.isAdmin ?? false);
+      setAuthUnavailable(false);
+    } catch {
+      if (requestId === authRequestId.current) {
+        setAuthUnavailable(true);
       }
-    } catch (err) {
-      console.error("Unexpected error checking admin status:", err);
-      setIsAdmin(false);
     } finally {
-      setProfileLoading(false);
+      if (requestId === authRequestId.current) setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const initializeSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!isMounted) {
-        return;
-      }
-
-      setSession(session);
-      setUser(session?.user ?? null);
-      await checkIfAdmin(session?.user?.id);
-      if (isMounted) {
-        setInitializing(false);
-      }
-    };
-
-    initializeSession();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-      void checkIfAdmin(nextSession?.user?.id).finally(() => {
-        if (isMounted) {
-          setInitializing(false);
-        }
-      });
-    });
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
   }, []);
 
+  useEffect(() => {
+    void refreshAuth();
+    const onFocus = () => void refreshAuth();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshAuth]);
+
   const signOut = async () => {
-    await supabase.auth.signOut();
+    signingOut.current = true;
+    authRequestId.current += 1;
+    try {
+      const { error } = await signOutCurrentUser();
+      if (error) throw new Error("Sign out failed.");
+      setUser(null);
+      setIsAdmin(false);
+      setAuthUnavailable(false);
+    } finally {
+      signingOut.current = false;
+    }
   };
 
+  const session = user ? { user } : null;
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, signOut, isAdmin }}>
+    <AuthContext.Provider
+      value={{ user, session, loading, authUnavailable, signOut, refreshAuth, isAdmin }}
+    >
       {children}
     </AuthContext.Provider>
   );
 };
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+export const useAuth = () => useContext(AuthContext);

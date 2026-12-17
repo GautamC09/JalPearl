@@ -33,7 +33,9 @@
 
 /* Hover & active link effects */
 .admin-sidebar a {
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 .admin-sidebar a:hover {
   background-color: color-mix(in oklab, var(--color-aquarium-2) 40%, transparent);
